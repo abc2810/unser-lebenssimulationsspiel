@@ -4,161 +4,278 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unser kleines Dorf</title>
+<title>Unser Dorf – Lebenssimulation</title>
 <style>
-body {
-  margin: 0;
-  background: #dff1d6;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  color: #28452e;
+*{box-sizing:border-box}
+body{
+  margin:0;background:#263b32;color:#fff;
+  font-family:Arial,sans-serif;text-align:center
 }
-h1 { margin: 15px 5px 5px; }
-p { margin: 8px; }
-canvas {
-  width: 95%;
-  max-width: 640px;
-  height: auto;
-  border: 4px solid #477c45;
-  background: #8fcf75;
-  image-rendering: pixelated;
-  touch-action: none;
+header{padding:12px;background:#385d45}
+h1{font-size:22px;margin:2px}
+p{font-size:13px;margin:5px}
+#game{
+  display:block;width:100%;max-width:900px;height:auto;
+  margin:auto;image-rendering:pixelated;
+  background:#91b96e;touch-action:none
 }
-button {
-  padding: 12px 17px;
-  margin: 5px;
-  border: 0;
-  border-radius: 10px;
-  background: #477c45;
-  color: white;
-  font-size: 18px;
+#hud{
+  max-width:900px;margin:auto;padding:10px;
+  background:#344c3b;display:flex;gap:8px;
+  justify-content:center;flex-wrap:wrap
 }
-#status { font-weight: bold; padding: 10px; }
+.item{
+  background:#526e50;border-radius:9px;
+  padding:8px 12px;font-weight:bold
+}
+.controls{padding:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+button{
+  background:#729b5b;color:white;border:0;
+  border-radius:10px;padding:12px 17px;
+  font-size:17px;font-weight:bold;touch-action:none
+}
+button:active{background:#a5c878}
+#message{min-height:25px;padding:5px;color:#ffe5a0}
 </style>
 </head>
 <body>
 
-<h1>🌳 Unser kleines Dorf 🌳</h1>
-<p>Bewege dich mit WASD oder den Pfeiltasten.</p>
-<p>Gehe zu einem Baum und sammle Holz!</p>
+<header>
+<h1>🌳 Unser Dorf 🌳</h1>
+<p>Ein neues Leben beginnt!</p>
+</header>
 
-<canvas id="game" width="640" height="420"></canvas>
+<canvas id="game" width="900" height="600"></canvas>
 
-<div>
-  <button onclick="move(0,-15)">▲</button><br>
-  <button onclick="move(-15,0)">◀</button>
-  <button onclick="move(0,15)">▼</button>
-  <button onclick="move(15,0)">▶</button>
-  <button onclick="collect()">🪵 Holz sammeln</button>
+<div id="hud">
+ <div class="item">🪵 Holz: <span id="wood">0</span></div>
+ <div class="item">🪨 Steine: <span id="stone">0</span></div>
+ <div class="item">🍓 Beeren: <span id="berries">0</span></div>
 </div>
 
-<div id="status">Holz: 0</div>
+<div id="message">Erkunde dein Dorf und sammle Materialien!</div>
+
+<div class="controls">
+ <button data-dir="up">▲</button>
+ <button data-dir="left">◀</button>
+ <button data-dir="down">▼</button>
+ <button data-dir="right">▶</button>
+ <button id="collect">Sammeln</button>
+</div>
 
 <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
 
-let player = {x: 315, y: 250};
-let wood = 0;
+const player={x:440,y:390};
+const inventory={wood:0,stone:0,berries:0};
+const keys={};
+let message="Erkunde dein Dorf und sammle Materialien!";
 
-const trees = [
-  {x:90,y:95},{x:175,y:70},{x:540,y:85},
-  {x:565,y:280},{x:90,y:320},{x:450,y:330}
+const trees=[
+ {x:100,y:100},{x:210,y:220},{x:730,y:100},
+ {x:810,y:300},{x:120,y:470},{x:690,y:470},
+ {x:330,y:90},{x:570,y:500}
 ];
 
-function draw() {
-  ctx.fillStyle = "#8fcf75";
-  ctx.fillRect(0,0,640,420);
+const rocks=[
+ {x:270,y:390},{x:780,y:420},{x:540,y:120}
+];
 
-  // Fluss und Weg
-  ctx.fillStyle = "#77c5df";
-  ctx.fillRect(0,35,640,24);
+const berryBushes=[
+ {x:180,y:370},{x:620,y:280},{x:360,y:500}
+];
 
-  ctx.fillStyle = "#d7bd83";
-  ctx.fillRect(0,185,640,52);
-
-  // Brücke
-  ctx.fillStyle = "#a8794e";
-  ctx.fillRect(270,30,95,34);
-
-  // Haus
-  ctx.fillStyle = "#f1d7a2";
-  ctx.fillRect(420,110,110,78);
-
-  ctx.fillStyle = "#9b5542";
-  ctx.fillRect(410,100,130,18);
-
-  ctx.fillStyle = "#79543c";
-  ctx.fillRect(465,145,22,43);
-
-  // Fenster
-  ctx.fillStyle = "#87c9e6";
-  ctx.fillRect(435,125,22,22);
-  ctx.fillRect(493,125,22,22);
-
-  // Garten
-  ctx.fillStyle = "#8b603c";
-  ctx.fillRect(430,215,120,65);
-
-  for(let i=0;i<5;i++){
-    ctx.fillStyle="#6a9c45";
-    ctx.fillRect(438+i*22,224,12,48);
-  }
-
-  // Bäume
-  trees.forEach(t=>{
-    ctx.fillStyle="#805532";
-    ctx.fillRect(t.x-5,t.y+8,10,24);
-
-    ctx.fillStyle="#286d3d";
-    ctx.fillRect(t.x-20,t.y-12,40,32);
-
-    ctx.fillStyle="#39894a";
-    ctx.fillRect(t.x-14,t.y-22,28,18);
-  });
-
-  // Spielfigur
-  ctx.fillStyle="#315a9a";
-  ctx.fillRect(player.x-7,player.y-8,14,18);
-
-  ctx.fillStyle="#f0c49a";
-  ctx.fillRect(player.x-5,player.y-16,10,9);
-
-  ctx.fillStyle="#473a32";
-  ctx.fillRect(player.x-7,player.y+9,5,7);
-  ctx.fillRect(player.x+2,player.y+9,5,7);
+function box(x,y,w,h,color){
+ ctx.fillStyle=color;
+ ctx.fillRect(x,y,w,h);
 }
 
-function move(dx,dy) {
-  player.x=Math.max(10,Math.min(630,player.x+dx));
-  player.y=Math.max(75,Math.min(410,player.y+dy));
-  draw();
+function drawTree(t){
+ box(t.x-9,t.y+12,18,30,"#795335");
+ box(t.x-28,t.y-12,56,48,"#28633c");
+ box(t.x-22,t.y-28,44,35,"#397d48");
+ box(t.x-10,t.y-23,12,8,"#579653");
+ box(t.x+12,t.y-4,9,8,"#47894d");
 }
 
-function collect() {
-  const near=trees.some(t=>
-    Math.hypot(t.x-player.x,t.y-player.y)<55
-  );
+function drawHouse(){
+ // Schatten
+ box(590,155,205,130,"#75915a");
+ // Hauswand
+ box(600,140,180,120,"#e6c997");
+ box(590,128,200,22,"#8d5540");
+ // Dach
+ box(610,105,160,25,"#a65c42");
+ box(625,88,130,20,"#b86c4c");
+ // Fenster
+ box(620,165,36,35,"#75b9d1");
+ box(725,165,36,35,"#75b9d1");
+ box(635,165,5,35,"#f1e4c4");
+ box(620,180,36,5,"#f1e4c4");
+ // Tür
+ box(675,190,35,70,"#76503a");
+ box(701,222,5,5,"#e5c46b");
+ // Gartenbeet
+ box(615,300,155,60,"#805438");
+ for(let i=0;i<6;i++){
+   box(625+i*23,310,12,38,"#64934b");
+   box(628+i*23,315,6,6,"#e5c45b");
+ }
+}
 
-  if(near){
-    wood++;
-    document.getElementById("status").textContent=
-      "Holz: "+wood+" – gut gesammelt!";
-  } else {
-    document.getElementById("status").textContent=
-      "Holz: "+wood+" – gehe näher an einen Baum!";
-  }
+function drawRiver(){
+ box(0,0,900,42,"#65b4ce");
+ box(0,42,900,5,"#a5dce7");
+ for(let i=0;i<900;i+=65){
+   box(i,12,25,3,"#b5e5e9");
+ }
+ // Brücke
+ box(340,0,100,55,"#a8794e");
+ box(350,0,8,55,"#d4ad78");
+ box(420,0,8,55,"#d4ad78");
+}
+
+function drawWorld(){
+ box(0,0,900,600,"#88b96c");
+
+ // Grasdetails
+ for(let i=0;i<150;i++){
+   const x=(i*83+19)%900;
+   const y=(i*47+65)%600;
+   box(x,y,3,3,i%3===0?"#a5cc7d":"#76a85d");
+ }
+
+ // Wege
+ box(0,330,900,55,"#d5bd8c");
+ box(370,45,55,285,"#d5bd8c");
+ box(370,385,55,215,"#d5bd8c");
+
+ // Wegdetails
+ for(let i=0;i<18;i++){
+   box(i*53,350,18,3,"#c5aa78");
+ }
+
+ drawRiver();
+ drawHouse();
+
+ // Blumen
+ for(let i=0;i<22;i++){
+   const x=(i*107+35)%900;
+   const y=(i*71+85)%600;
+   box(x,y,5,5,i%2===0?"#f1d36e":"#e9a7ae");
+ }
+
+ trees.forEach(drawTree);
+
+ // Steine
+ rocks.forEach(r=>{
+   box(r.x-12,r.y-7,25,17,"#858c89");
+   box(r.x-6,r.y-13,15,12,"#aeb4aa");
+   box(r.x+5,r.y-3,5,5,"#d1d2c7");
+ });
+
+ // Beerensträucher
+ berryBushes.forEach(b=>{
+   box(b.x-13,b.y-8,27,19,"#397b45");
+   box(b.x-8,b.y-15,17,12,"#55964e");
+   box(b.x-8,b.y-5,6,6,"#d94f61");
+   box(b.x+5,b.y-1,6,6,"#d94f61");
+ });
+
+ // Spielfigur
+ box(player.x-9,player.y-8,18,23,"#416da4");
+ box(player.x-7,player.y-19,14,13,"#efc59c");
+ box(player.x-8,player.y+13,6,9,"#594334");
+ box(player.x+3,player.y+13,6,9,"#594334");
+ box(player.x-8,player.y-22,16,5,"#6b4934");
+}
+
+function draw(){
+ drawWorld();
+}
+
+function updateHUD(){
+ document.getElementById("wood").textContent=inventory.wood;
+ document.getElementById("stone").textContent=inventory.stone;
+ document.getElementById("berries").textContent=inventory.berries;
+ document.getElementById("message").textContent=message;
+}
+
+function move(dx,dy){
+ player.x=Math.max(15,Math.min(885,player.x+dx));
+ player.y=Math.max(65,Math.min(585,player.y+dy));
+ draw();
+}
+
+function collect(){
+ const near=(list)=>list.find(o=>
+   Math.hypot(o.x-player.x,o.y-player.y)<48
+ );
+
+ let t=near(trees);
+ let r=near(rocks);
+ let b=near(berryBushes);
+
+ if(t){
+   inventory.wood++;
+   trees.splice(trees.indexOf(t),1);
+   message="Du hast Holz gesammelt! 🪵";
+ }else if(r){
+   inventory.stone++;
+   rocks.splice(rocks.indexOf(r),1);
+   message="Du hast Steine gesammelt! 🪨";
+ }else if(b){
+   inventory.berries+=3;
+   berryBushes.splice(berryBushes.indexOf(b),1);
+   message="Du hast drei Beeren gesammelt! 🍓";
+ }else{
+   message="Hier gibt es nichts zu sammeln. Suche einen Baum, Stein oder Strauch.";
+ }
+
+ updateHUD();
+ draw();
 }
 
 document.addEventListener("keydown",e=>{
-  if(e.key==="ArrowUp"||e.key==="w") move(0,-10);
-  if(e.key==="ArrowDown"||e.key==="s") move(0,10);
-  if(e.key==="ArrowLeft"||e.key==="a") move(-10,0);
-  if(e.key==="ArrowRight"||e.key==="d") move(10,0);
+ const k=e.key.toLowerCase();
+ keys[k]=true;
+ if(["arrowup","arrowdown","arrowleft","arrowright"].includes(k))
+   e.preventDefault();
+});
+document.addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
 });
 
-draw();
-</script>
+function keyboardLoop(){
+ if(keys.arrowup||keys.w)move(0,-3);
+ if(keys.arrowdown||keys.s)move(0,3);
+ if(keys.arrowleft||keys.a)move(-3,0);
+ if(keys.arrowright||keys.d)move(3,0);
+ requestAnimationFrame(keyboardLoop);
+}
 
+document.querySelectorAll("[data-dir]").forEach(btn=>{
+ let timer;
+ const directions={
+   up:[0,-4],down:[0,4],left:[-4,0],right:[4,0]
+ };
+ btn.addEventListener("pointerdown",e=>{
+   e.preventDefault();
+   const d=directions[btn.dataset.dir];
+   move(...d);
+   timer=setInterval(()=>move(...d),35);
+ });
+ ["pointerup","pointerleave","pointercancel"].forEach(event=>{
+   btn.addEventListener(event,()=>clearInterval(timer));
+ });
+});
+
+document.getElementById("collect").addEventListener("click",collect);
+
+draw();
+keyboardLoop();
+updateHUD();
+</script>
 </body>
 </html>
