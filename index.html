@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unser kleines Dorf</title>
+<style>
+body {
+  margin: 0;
+  background: #dff1d6;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  color: #28452e;
+}
+h1 { margin: 15px 5px 5px; }
+p { margin: 8px; }
+canvas {
+  width: 95%;
+  max-width: 640px;
+  height: auto;
+  border: 4px solid #477c45;
+  background: #8fcf75;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+button {
+  padding: 12px 17px;
+  margin: 5px;
+  border: 0;
+  border-radius: 10px;
+  background: #477c45;
+  color: white;
+  font-size: 18px;
+}
+#status { font-weight: bold; padding: 10px; }
+</style>
+</head>
+<body>
+
+<h1>🌳 Unser kleines Dorf 🌳</h1>
+<p>Bewege dich mit WASD oder den Pfeiltasten.</p>
+<p>Gehe zu einem Baum und sammle Holz!</p>
+
+<canvas id="game" width="640" height="420"></canvas>
+
+<div>
+  <button onclick="move(0,-15)">▲</button><br>
+  <button onclick="move(-15,0)">◀</button>
+  <button onclick="move(0,15)">▼</button>
+  <button onclick="move(15,0)">▶</button>
+  <button onclick="collect()">🪵 Holz sammeln</button>
+</div>
+
+<div id="status">Holz: 0</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = {x: 315, y: 250};
+let wood = 0;
+
+const trees = [
+  {x:90,y:95},{x:175,y:70},{x:540,y:85},
+  {x:565,y:280},{x:90,y:320},{x:450,y:330}
+];
+
+function draw() {
+  ctx.fillStyle = "#8fcf75";
+  ctx.fillRect(0,0,640,420);
+
+  // Fluss und Weg
+  ctx.fillStyle = "#77c5df";
+  ctx.fillRect(0,35,640,24);
+
+  ctx.fillStyle = "#d7bd83";
+  ctx.fillRect(0,185,640,52);
+
+  // Brücke
+  ctx.fillStyle = "#a8794e";
+  ctx.fillRect(270,30,95,34);
+
+  // Haus
+  ctx.fillStyle = "#f1d7a2";
+  ctx.fillRect(420,110,110,78);
+
+  ctx.fillStyle = "#9b5542";
+  ctx.fillRect(410,100,130,18);
+
+  ctx.fillStyle = "#79543c";
+  ctx.fillRect(465,145,22,43);
+
+  // Fenster
+  ctx.fillStyle = "#87c9e6";
+  ctx.fillRect(435,125,22,22);
+  ctx.fillRect(493,125,22,22);
+
+  // Garten
+  ctx.fillStyle = "#8b603c";
+  ctx.fillRect(430,215,120,65);
+
+  for(let i=0;i<5;i++){
+    ctx.fillStyle="#6a9c45";
+    ctx.fillRect(438+i*22,224,12,48);
+  }
+
+  // Bäume
+  trees.forEach(t=>{
+    ctx.fillStyle="#805532";
+    ctx.fillRect(t.x-5,t.y+8,10,24);
+
+    ctx.fillStyle="#286d3d";
+    ctx.fillRect(t.x-20,t.y-12,40,32);
+
+    ctx.fillStyle="#39894a";
+    ctx.fillRect(t.x-14,t.y-22,28,18);
+  });
+
+  // Spielfigur
+  ctx.fillStyle="#315a9a";
+  ctx.fillRect(player.x-7,player.y-8,14,18);
+
+  ctx.fillStyle="#f0c49a";
+  ctx.fillRect(player.x-5,player.y-16,10,9);
+
+  ctx.fillStyle="#473a32";
+  ctx.fillRect(player.x-7,player.y+9,5,7);
+  ctx.fillRect(player.x+2,player.y+9,5,7);
+}
+
+function move(dx,dy) {
+  player.x=Math.max(10,Math.min(630,player.x+dx));
+  player.y=Math.max(75,Math.min(410,player.y+dy));
+  draw();
+}
+
+function collect() {
+  const near=trees.some(t=>
+    Math.hypot(t.x-player.x,t.y-player.y)<55
+  );
+
+  if(near){
+    wood++;
+    document.getElementById("status").textContent=
+      "Holz: "+wood+" – gut gesammelt!";
+  } else {
+    document.getElementById("status").textContent=
+      "Holz: "+wood+" – gehe näher an einen Baum!";
+  }
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowUp"||e.key==="w") move(0,-10);
+  if(e.key==="ArrowDown"||e.key==="s") move(0,10);
+  if(e.key==="ArrowLeft"||e.key==="a") move(-10,0);
+  if(e.key==="ArrowRight"||e.key==="d") move(10,0);
+});
+
+draw();
+</script>
+
+</body>
+</html>
